@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sore Eye - Generative Art Visualizer</title>
+    
+    <!-- SEO & Metadata -->
+    <meta name="description" content="Experience Sore Eye, a mesmerizing generative art visualizer. Create stunning, abstract digital ring patterns with customizable geometry, colors, and motion.">
+    <meta name="keywords" content="Sore Eye, generative art, digital rings, visualizer, canvas art, abstract animation, geometric patterns, creative coding, browser art">
+    <meta name="author" content="Chris Pirillo">
+    <link rel="canonical" href="https://pirillo.com/arcade/sore-eye.html">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://pirillo.com/arcade/sore-eye.html">
+    <meta property="og:title" content="Sore Eye - Generative Art Visualizer">
+    <meta property="og:description" content="Create mesmerizing abstract digital art with customizable geometry and motion.">
+    <meta property="og:image" content="https://pirillo.com/arcade/images/sore-eye.png">
+    
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="@ChrisPirillo">
+    <meta name="twitter:url" content="https://pirillo.com/arcade/sore-eye.html">
+    <meta name="twitter:title" content="Sore Eye">
+    <meta name="twitter:description" content="Mesmerizing generative art visualizer.">
+    <meta name="twitter:image" content="https://pirillo.com/arcade/images/sore-eye.png">
+
+    <!-- Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1CQ4D3VQ3L"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-1CQ4D3VQ3L');
+    </script>
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Sore Eye",
+      "url": "https://pirillo.com/arcade/sore-eye.html",
+      "description": "A mesmerizing generative art visualizer allowing users to create abstract digital ring patterns.",
+      "genre": "Generative Art",
+      "image": "https://pirillo.com/arcade/images/sore-eye.png",
+      "author": {
+        "@type": "Person",
+        "name": "Chris Pirillo",
+        "url": "https://pirillo.com"
+      },
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Any"
+    }
+    </script>
+
+    <style>
+        :root {
+            --ui-bg: rgba(10, 10, 10, 0.9);
+            --ui-text: #eee;
+            --accent: #00e5ff;
+            --danger: #ff4081;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #111;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Semantic Main Wrapper */
+        main {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #transition-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: black;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 900;
+        }
+
+        #ui-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: var(--ui-bg);
+            color: var(--ui-text);
+            border: 1px solid rgba(255,255,255,0.1);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s, background 0.2s;
+        }
+        #ui-toggle:hover {
+            transform: scale(1.1);
+            background: rgba(40,40,40,0.9);
+        }
+        #ui-toggle svg {
+            width: 24px;
+            height: 24px;
+            fill: white;
+        }
+
+        #settings-panel {
+            position: fixed;
+            top: 0;
+            right: -360px;
+            width: 340px;
+            height: 100%;
+            background: var(--ui-bg);
+            backdrop-filter: blur(15px);
+            z-index: 999;
+            padding: 80px 20px 40px 20px;
+            box-sizing: border-box;
+            overflow-y: auto;
+            transition: right 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+            color: var(--ui-text);
+            box-shadow: -5px 0 25px rgba(0,0,0,0.5);
+            border-left: 1px solid rgba(255,255,255,0.05);
+        }
+
+        #settings-panel.open {
+            right: 0;
+        }
+
+        /* Scrollbar styling */
+        #settings-panel::-webkit-scrollbar {
+            width: 6px;
+        }
+        #settings-panel::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.3);
+        }
+        #settings-panel::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2);
+            border-radius: 3px;
+        }
+
+        .section-title {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent);
+            margin-top: 25px;
+            margin-bottom: 12px;
+            opacity: 0.9;
+            border-bottom: 1px solid rgba(0, 229, 255, 0.3);
+            padding-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+            color: #ccc;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            background: transparent;
+            -webkit-appearance: none;
+            margin: 8px 0;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 14px;
+            width: 14px;
+            border-radius: 50%;
+            background: var(--accent);
+            margin-top: -5px;
+            cursor: pointer;
+            box-shadow: 0 0 5px var(--accent);
+        }
+
+        select {
+            width: 100%;
+            padding: 8px;
+            background: rgba(0,0,0,0.3);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 4px;
+            font-size: 12px;
+            outline: none;
+            cursor: pointer;
+        }
+        select:hover {
+            border-color: var(--accent);
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .val-display {
+            font-size: 11px;
+            font-family: 'Courier New', monospace;
+            color: var(--accent);
+        }
+
+        button.action-btn {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 8px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+        }
+
+        .btn-primary { 
+            background: linear-gradient(45deg, var(--accent), #00b0ff); 
+            color: #000; 
+            box-shadow: 0 4px 15px rgba(0, 229, 255, 0.3);
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0, 229, 255, 0.5); }
+        
+        .btn-secondary { background: rgba(255,255,255,0.1); color: #fff; }
+        .btn-secondary:hover { background: rgba(255,255,255,0.2); }
+        
+        .btn-danger { background: rgba(255, 64, 129, 0.15); color: var(--danger); border: 1px solid rgba(255, 64, 129, 0.3); }
+        .btn-danger:hover { background: var(--danger); color: white; }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 36px;
+            height: 18px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(255,255,255,0.1);
+            transition: .4s;
+            border-radius: 18px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 12px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--accent); }
+        input:checked + .slider:before { transform: translateX(18px); }
+        
+        .color-row {
+            display: flex;
+            gap: 10px;
+        }
+        input[type="color"] {
+            border: none;
+            width: 100%;
+            height: 30px;
+            cursor: pointer;
+            background: none;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <canvas id="canvas"></canvas>
+    </main>
+    
+    <div id="transition-layer"></div>
+
+    <button id="ui-toggle" aria-label="Toggle Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+        </svg>
+    </button>
+
+    <aside id="settings-panel">
+        <nav aria-label="Settings Controls">
+            <div class="control-group">
+                <button class="action-btn btn-primary" id="btn-randomize">Randomize All</button>
+                <button class="action-btn btn-secondary" id="btn-export">Export 4K Wallpaper</button>
+                <button class="action-btn btn-danger" id="btn-reset">Reset Defaults</button>
+            </div>
+
+            <div class="control-group">
+                <div class="row">
+                    <label for="inp-auto-active">Auto Advance</label>
+                    <label class="switch">
+                        <input type="checkbox" id="inp-auto-active">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="row" style="margin-top:5px">
+                    <input type="range" id="inp-auto-time" min="2" max="60" step="1" value="10" aria-label="Auto Advance Time">
+                    <span class="val-display" id="val-auto-time">10s</span>
+                </div>
+            </div>
+
+            <div class="section-title">Core Geometry</div>
+
+            <div class="control-group">
+                <label for="inp-move-mode">Movement Mode</label>
+                <select id="inp-move-mode">
+                    <optgroup label="Standard">
+                        <option value="ring">Constrained Ring</option>
+                        <option value="spiral">Spiral</option>
+                        <option value="flow">Perlin Flow</option>
+                        <option value="orbits">Orbiting Centers</option>
+                        <option value="wave">Sine Waves</option>
+                    </optgroup>
+                    <optgroup label="Geometric">
+                        <option value="grid">City Grid</option>
+                        <option value="lattice">Diamond Lattice</option>
+                        <option value="hex">Hexagonal</option>
+                        <option value="triangle">Triangulation</option>
+                        <option value="square">Square Trace</option>
+                        <option value="tessellate">Tessellation</option>
+                        <option value="fold">Origami Fold</option>
+                    </optgroup>
+                    <optgroup label="Organic">
+                        <option value="rain">Digital Rain</option>
+                        <option value="brownian">Brownian (Random Walk)</option>
+                        <option value="physarum">Physarum (Slime Mold)</option>
+                        <option value="tree">Fractal Tree</option>
+                        <option value="mosaic">Voronoi Mosaic</option>
+                    </optgroup>
+                    <optgroup label="Math & Curves">
+                        <option value="hyperbolic">Hyperbolic Arc</option>
+                        <option value="sigmoid">Sigmoid Flow</option>
+                        <option value="converge">Converge Center</option>
+                        <option value="diverge">Explosion</option>
+                        <option value="cross">Cross Hatch</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="inp-symmetry">Symmetry</label>
+                <select id="inp-symmetry">
+                    <option value="1">None (1x) - Max Performance</option>
+                    <option value="2">2-Way Mirror</option>
+                    <option value="3">3-Way Tri</option>
+                    <option value="4">4-Way Quad</option>
+                    <option value="6">6-Way Hex</option>
+                    <option value="8">8-Way Mandala</option>
+                    <option value="12">12-Way Complex</option>
+                </select>
+            </div>
+
+            <div class="section-title">Visuals</div>
+
+            <div class="control-group">
+                <label for="inp-line-style">Line Style</label>
+                <select id="inp-line-style">
+                    <optgroup label="Basic">
+                        <option value="solid">Solid Line</option>
+                        <option value="dashed">Dashed</option>
+                        <option value="dotted">Dotted</option>
+                        <option value="shards">Shards (Long Dashes)</option>
+                        <option value="stitch">Stitch</option>
+                    </optgroup>
+                    <optgroup label="Double/Complex">
+                        <option value="double">Double Line</option>
+                        <option value="triple">Triple Line</option>
+                        <option value="parallel">Parallel (Multi)</option>
+                        <option value="offset">Color Offset</option>
+                        <option value="sketchy">Sketchy (Rough)</option>
+                        <option value="cable">Cable (Twisted)</option>
+                    </optgroup>
+                    <optgroup label="Effects">
+                        <option value="glow">Soft Glow</option>
+                        <option value="neon">Neon Core</option>
+                        <option value="electric">Electric (Jagged)</option>
+                        <option value="tape">Tape (Transparent)</option>
+                        <option value="pipe">Pipe (3D Tube)</option>
+                        <option value="brush">Brush Stroke</option>
+                        <option value="spray">Spray Paint</option>
+                        <option value="pixel">Pixel Trace</option>
+                    </optgroup>
+                    <optgroup label="Shapes">
+                        <option value="particles">Particles</option>
+                        <option value="bubbles">Bubbles (Var. Size)</option>
+                        <option value="squares">Squares</option>
+                        <option value="hexagons">Hexagons</option>
+                        <option value="triangles">Triangles</option>
+                        <option value="diamonds">Diamonds</option>
+                        <option value="stars">Stars</option>
+                        <option value="hearts">Hearts</option>
+                    </optgroup>
+                    <optgroup label="Symbols">
+                        <option value="chain">Chain / Beads</option>
+                        <option value="cross-hatch">Cross Hatch</option>
+                        <option value="runes">Runes (Glyphs)</option>
+                        <option value="arrows">Arrows</option>
+                        <option value="crosses">X Marks</option>
+                        <option value="notes">Musical Notes</option>
+                        <option value="binary">Binary (0/1)</option>
+                        <option value="brackets">Brackets []</option>
+                    </optgroup>
+                     <optgroup label="Pattern">
+                        <option value="zigzag">ZigZag</option>
+                        <option value="barbed">Barbed Wire</option>
+                        <option value="railway">Railway</option>
+                        <option value="ribbon">Ribbon (Filled)</option>
+                        <option value="shard-fill">Shard Fill</option>
+                        <option value="spikes">Spikes</option>
+                        <option value="dna-style">DNA Helix</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="inp-spawn">Spawn Rate (Particles)</label>
+                <div class="row">
+                    <input type="range" id="inp-spawn" min="1" max="100" step="1" value="20" aria-label="Spawn Rate">
+                    <span class="val-display" id="val-spawn">20</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="inp-noise-scale">Noise/Chaos Scale</label>
+                <div class="row">
+                    <input type="range" id="inp-noise-scale" min="0.001" max="0.1" step="0.001" value="0.01" aria-label="Noise Scale">
+                    <span class="val-display" id="val-noise-scale">0.010</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="inp-speed">Speed</label>
+                <div class="row">
+                    <input type="range" id="inp-speed" min="0.001" max="0.2" step="0.001" value="0.01" aria-label="Speed">
+                    <span class="val-display" id="val-speed">0.010</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>Radius/Spread (Min / Max)</label>
+                <div class="row">
+                    <input type="range" id="inp-rad-min" min="10" max="400" step="10" value="190" aria-label="Minimum Radius">
+                    <span class="val-display" id="val-rad-min">190</span>
+                </div>
+                <div class="row">
+                    <input type="range" id="inp-rad-max" min="100" max="800" step="10" value="310" aria-label="Maximum Radius">
+                    <span class="val-display" id="val-rad-max">310</span>
+                </div>
+            </div>
+
+            <div class="section-title">Styling Details</div>
+
+            <div class="control-group">
+                <label for="inp-stroke">Stroke Width</label>
+                <div class="row">
+                    <input type="range" id="inp-stroke" min="0.5" max="20" step="0.5" value="2" aria-label="Stroke Width">
+                    <span class="val-display" id="val-stroke">2</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="inp-jitter">Jitter (Sketchiness)</label>
+                <div class="row">
+                    <input type="range" id="inp-jitter" min="0" max="5" step="0.1" value="0" aria-label="Jitter">
+                    <span class="val-display" id="val-jitter">0.0</span>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <label for="inp-blend">Blend Mode</label>
+                <select id="inp-blend">
+                    <option value="difference">Difference</option>
+                    <option value="source-over">Normal</option>
+                    <option value="multiply">Multiply</option>
+                    <option value="screen">Screen</option>
+                    <option value="overlay">Overlay</option>
+                    <option value="lighten">Lighten</option>
+                    <option value="color-dodge">Color Dodge</option>
+                </select>
+            </div>
+
+            <div class="section-title">Colors & Background</div>
+
+             <div class="control-group">
+                <label>Ring Colors (Inner / Outer)</label>
+                <div class="color-row">
+                    <input type="color" id="inp-col1" value="#ff0000" aria-label="Ring Color 1">
+                    <input type="color" id="inp-col2" value="#00ffff" aria-label="Ring Color 2">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="inp-bg-mode">Background Mode</label>
+                <select id="inp-bg-mode">
+                    <option value="solid">Solid Color</option>
+                    <option value="linear">Linear Gradient</option>
+                    <option value="radial">Radial Gradient</option>
+                    <option value="pulse">Pulse (Animated)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Background Colors</label>
+                <div class="color-row">
+                    <input type="color" id="inp-bg-col1" value="#efefef" aria-label="Background Color 1">
+                    <input type="color" id="inp-bg-col2" value="#111111" aria-label="Background Color 2">
+                </div>
+            </div>
+            
+            <!-- Spacer for scrolling -->
+            <div style="height: 50px;"></div>
+        </nav>
+    </aside>
+
+    <script defer>
+        const SimplexNoise = (function() {
+            var F3 = 1.0 / 3.0;
+            var G3 = 1.0 / 6.0;
+            var p = new Uint8Array(256);
+            var perm = new Uint8Array(512);
+            var grad3 = new Float32Array([1,1,0, -1,1,0, 1,-1,0, -1,-1,0, 1,0,1, -1,0,1, 1,0,-1, -1,0,-1, 0,1,1, 0,-1,1, 0,1,-1, 0,-1,-1]);
+            function init() {
+                for (var i = 0; i < 256; i++) p[i] = Math.floor(Math.random() * 256);
+                for (i = 0; i < 512; i++) perm[i] = p[i & 255];
+            }
+            init();
+            return {
+                seed: function() {
+                    for (var i = 0; i < 256; i++) p[i] = Math.floor(Math.random() * 256);
+                    for (i = 0; i < 512; i++) perm[i] = p[i & 255];
+                },
+                noise3D: function(x, y, z) {
+                    var n0, n1, n2, n3; 
+                    var s = (x + y + z) * F3;
+                    var i = Math.floor(x + s), j = Math.floor(y + s), k = Math.floor(z + s);
+                    var t = (i + j + k) * G3;
+                    var X0 = i - t, Y0 = j - t, Z0 = k - t;
+                    var x0 = x - X0, y0 = y - Y0, z0 = z - Z0;
+                    var i1, j1, k1, i2, j2, k2;
+                    if (x0 >= y0) {
+                        if (y0 >= z0) { i1=1; j1=0; k1=0; i2=1; j2=1; k2=0; }
+                        else if (x0 >= z0) { i1=1; j1=0; k1=0; i2=1; j2=0; k2=1; }
+                        else { i1=0; j1=0; k1=1; i2=1; j2=0; k2=1; }
+                    } else {
+                        if (y0 < z0) { i1=0; j1=0; k1=1; i2=0; j2=1; k2=1; }
+                        else if (x0 < z0) { i1=0; j1=1; k1=0; i2=0; j2=1; k2=1; }
+                        else { i1=0; j1=1; k1=0; i2=1; j2=1; k2=0; }
+                    }
+                    var x1 = x0 - i1 + G3, y1 = y0 - j1 + G3, z1 = z0 - k1 + G3;
+                    var x2 = x0 - i2 + 2.0 * G3, y2 = y0 - j2 + 2.0 * G3, z2 = z0 - k2 + 2.0 * G3;
+                    var x3 = x0 - 1.0 + 3.0 * G3, y3 = y0 - 1.0 + 3.0 * G3, z3 = z0 - 1.0 + 3.0 * G3;
+                    var ii = i & 255, jj = j & 255, kk = k & 255;
+                    var gi0 = perm[ii + perm[jj + perm[kk]]] % 12;
+                    var gi1 = perm[ii + i1 + perm[jj + j1 + perm[kk + k1]]] % 12;
+                    var gi2 = perm[ii + i2 + perm[jj + j2 + perm[kk + k2]]] % 12;
+                    var gi3 = perm[ii + 1 + perm[jj + 1 + perm[kk + 1]]] % 12;
+                    var t0 = 0.5 - x0 * x0 - y0 * y0 - z0 * z0;
+                    if (t0 < 0) n0 = 0.0; else { t0 *= t0; n0 = t0 * t0 * (grad3[gi0 * 3] * x0 + grad3[gi0 * 3 + 1] * y0 + grad3[gi0 * 3 + 2] * z0); }
+                    var t1 = 0.5 - x1 * x1 - y1 * y1 - z1 * z1;
+                    if (t1 < 0) n1 = 0.0; else { t1 *= t1; n1 = t1 * t1 * (grad3[gi1 * 3] * x1 + grad3[gi1 * 3 + 1] * y1 + grad3[gi1 * 3 + 2] * z1); }
+                    var t2 = 0.5 - x2 * x2 - y2 * y2 - z2 * z2;
+                    if (t2 < 0) n2 = 0.0; else { t2 *= t2; n2 = t2 * t2 * (grad3[gi2 * 3] * x2 + grad3[gi2 * 3 + 1] * y2 + grad3[gi2 * 3 + 2] * z2); }
+                    var t3 = 0.5 - x3 * x3 - y3 * y3 - z3 * z3;
+                    if (t3 < 0) n3 = 0.0; else { t3 *= t3; n3 = t3 * t3 * (grad3[gi3 * 3] * x3 + grad3[gi3 * 3 + 1] * y3 + grad3[gi3 * 3 + 2] * z3); }
+                    return 32.0 * (n0 + n1 + n2 + n3);
+                }
+            };
+        })();
+
+        const App = {
+            canvas: null,
+            ctx: null,
+            width: 0,
+            height: 0,
+            frame: 0,
+            logs: [], 
+            
+            config: {
+                spawnRate: 20,
+                noiseScale: 0.01,
+                noiseSpeed: 0.01,
+                radMin: 190,
+                radMax: 310,
+                strokeWidth: 2,
+                color1: '#ff0000',
+                color2: '#00ffff',
+                blendMode: 'difference',
+                autoAdvance: false,
+                autoInterval: 10,
+                bgMode: 'solid', 
+                bgColor1: '#efefef',
+                bgColor2: '#111111',
+                lineStyle: 'solid', 
+                jitter: 0,
+                movementMode: 'ring', 
+                symmetry: 1, 
+            },
+            
+            // Map configuration keys to HTML element IDs and types
+            uiMap: {
+                spawnRate: { id: 'inp-spawn', type: 'int' },
+                noiseScale: { id: 'inp-noise-scale', type: 'float' },
+                noiseSpeed: { id: 'inp-speed', type: 'float' },
+                radMin: { id: 'inp-rad-min', type: 'int' },
+                radMax: { id: 'inp-rad-max', type: 'int' },
+                strokeWidth: { id: 'inp-stroke', type: 'float' },
+                color1: { id: 'inp-col1', type: 'string' },
+                color2: { id: 'inp-col2', type: 'string' },
+                blendMode: { id: 'inp-blend', type: 'string' },
+                bgMode: { id: 'inp-bg-mode', type: 'string' },
+                bgColor1: { id: 'inp-bg-col1', type: 'string' },
+                bgColor2: { id: 'inp-bg-col2', type: 'string' },
+                lineStyle: { id: 'inp-line-style', type: 'string' },
+                jitter: { id: 'inp-jitter', type: 'float' },
+                movementMode: { id: 'inp-move-mode', type: 'string' },
+                symmetry: { id: 'inp-symmetry', type: 'int' },
+                autoInterval: { id: 'inp-auto-time', type: 'int' }
+            },
+            
+            menuOpen: false,
+            lastAutoTime: 0,
+            transitioning: false,
+            pathLimit: 500,
+            
+            init() {
+                this.canvas = document.getElementById('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.resize();
+                this.randomizeSettings(true);
+                window.addEventListener('resize', () => this.resize());
+                this.setupUI();
+                this.loop();
+            },
+            
+            resize() {
+                this.width = window.innerWidth;
+                this.height = window.innerHeight;
+                this.canvas.width = this.width;
+                this.canvas.height = this.height;
+            },
+            
+            map(val, min1, max1, min2, max2) {
+                return min2 + (max2 - min2) * ((val - min1) / (max1 - min1));
+            },
+
+            resetDefaults() {
+                this.pendingConfig = {
+                    spawnRate: 20, noiseScale: 0.01, noiseSpeed: 0.01, radMin: 190, radMax: 310,
+                    strokeWidth: 2, color1: '#ff0000', color2: '#00ffff', blendMode: 'difference',
+                    bgMode: 'solid', bgColor1: '#efefef', bgColor2: '#000000', lineStyle: 'solid',
+                    jitter: 0, movementMode: 'ring', symmetry: 1
+                };
+                this.triggerTransition();
+            },
+
+            randomizeSettings(isStart = false) {
+                const rMin = 50 + Math.random() * 200;
+                const baseHue = Math.floor(Math.random() * 360);
+                const complHue = (baseHue + 180) % 360;
+                const isDark = Math.random() > 0.5;
+                const c1 = `hsl(${baseHue}, ${70 + Math.random()*30}%, 60%)`;
+                const c2 = `hsl(${complHue}, ${70 + Math.random()*30}%, 60%)`;
+                const bgModes = ['solid', 'solid', 'linear', 'radial', 'pulse']; 
+                const newBgMode = bgModes[Math.floor(Math.random() * bgModes.length)];
+                let bgLum = isDark ? 5 : 95;
+                const bgC1 = `hsl(${Math.random()*360}, 20%, ${bgLum}%)`;
+                const bgC2 = `hsl(${Math.random()*360}, 20%, ${isDark ? 15 : 85}%)`;
+
+                const lineStyles = [
+                    'solid', 'solid', 'dashed', 'dotted', 'ribbon', 'particles', 'shards', 'stitch',
+                    'double', 'triple', 'parallel', 'offset', 'glow', 'neon', 'electric', 'tape', 'pipe',
+                    'bubbles', 'squares', 'hexagons', 'triangles', 'diamonds', 'stars', 'hearts',
+                    'chain', 'cross-hatch', 'sketchy', 'zigzag', 'spikes', 'railway', 'cable', 'brush',
+                    'runes', 'arrows', 'crosses', 'notes', 'binary', 'brackets', 'shard-fill', 'spray', 'pixel', 'dna-style'
+                ];
+                
+                // Optimized moves list: removed 'spiro', 'superformula', 'lissajous', 'clifford', 'harmonograph', 'halvorsen'
+                const moves = [
+                    'ring', 'ring', 'spiral', 'flow', 'orbits', 'grid', 'wave', 'rain', 
+                    'brownian', 'hex', 'square', 'triangle', 
+                    'physarum', 'converge', 'diverge', 'cross', 
+                    'lattice', 'tessellate', 'fold', 'tree', 'mosaic', 
+                    'hyperbolic', 'sigmoid'
+                ];
+                
+                const syms = [1, 1, 2, 3, 4, 6, 8, 12];
+                const sym = syms[Math.floor(Math.random() * syms.length)];
+                
+                let blends = !isDark ? ['source-over', 'multiply', 'darken', 'difference', 'exclusion'] 
+                                     : ['source-over', 'screen', 'overlay', 'lighten', 'difference', 'exclusion', 'color-dodge'];
+                
+                let spawn = Math.floor(5 + Math.random() * 80);
+                if (sym > 4) spawn = Math.min(spawn, 15);
+                if (sym > 8) spawn = Math.min(spawn, 8);
+                
+                const nextConfig = {
+                    spawnRate: spawn,
+                    noiseScale: 0.002 + Math.random() * 0.03,
+                    noiseSpeed: 0.005 + Math.random() * 0.03,
+                    radMin: Math.floor(rMin),
+                    radMax: Math.floor(rMin + 50 + Math.random() * 300),
+                    strokeWidth: 0.5 + Math.random() * 4,
+                    color1: this.colorToHex(c1),
+                    color2: this.colorToHex(c2),
+                    blendMode: blends[Math.floor(Math.random() * blends.length)],
+                    bgMode: newBgMode,
+                    bgColor1: this.colorToHex(bgC1),
+                    bgColor2: this.colorToHex(bgC2),
+                    lineStyle: lineStyles[Math.floor(Math.random() * lineStyles.length)],
+                    jitter: Math.random() < 0.2 ? Math.random() * 3 : 0,
+                    movementMode: moves[Math.floor(Math.random() * moves.length)],
+                    symmetry: sym
+                };
+
+                this.pendingConfig = nextConfig;
+                if (isStart) { this.applyConfig(nextConfig); SimplexNoise.seed(); } 
+                else { this.triggerTransition(); }
+            },
+            
+            applyConfig(cfg) {
+                Object.assign(this.config, cfg);
+                this.pathLimit = Math.max(50, Math.floor(600 / this.config.symmetry));
+                this.updateUIValues(this.config);
+            },
+            
+            colorToHex(color) {
+                const ctx = document.createElement('canvas').getContext('2d');
+                ctx.fillStyle = color;
+                return ctx.fillStyle;
+            },
+            
+            updateUIValues(cfg) {
+                const set = (id, val) => {
+                    const el = document.getElementById(id);
+                    if(el) {
+                        el.value = val;
+                        const disp = document.getElementById(id.replace('inp', 'val'));
+                        if(disp) disp.innerText = (typeof val === 'number') ? parseFloat(val).toFixed(3).replace(/\.?0+$/, "") : val;
+                    }
+                };
+                
+                // Use uiMap for robust updates
+                for(let key in cfg) {
+                    if (this.uiMap[key]) {
+                        set(this.uiMap[key].id, cfg[key]);
+                    }
+                }
+            },
+
+            triggerTransition() {
+                const overlay = document.getElementById('transition-layer');
+                this.transitioning = true;
+                overlay.style.opacity = 1;
+                setTimeout(() => {
+                    if(this.pendingConfig) this.applyConfig(this.pendingConfig);
+                    SimplexNoise.seed();
+                    this.logs = [];
+                    this.frame = 0;
+                    requestAnimationFrame(() => {
+                        overlay.style.opacity = 0;
+                        this.transitioning = false;
+                        this.lastAutoTime = Date.now();
+                    });
+                }, 650);
+            },
+
+            setupUI() {
+                const toggle = document.getElementById('ui-toggle');
+                const panel = document.getElementById('settings-panel');
+                
+                toggle.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.menuOpen = !this.menuOpen;
+                    panel.classList.toggle('open', this.menuOpen);
+                    toggle.innerHTML = this.menuOpen ? 'X' : '<svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>';
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (this.menuOpen && !panel.contains(e.target) && e.target !== toggle) {
+                        this.menuOpen = false; panel.classList.remove('open');
+                        toggle.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>';
+                    } else if (!this.menuOpen && !panel.contains(e.target) && e.target !== toggle && !this.transitioning) {
+                        this.randomizeSettings();
+                    }
+                });
+                
+                document.addEventListener('keydown', (e) => {
+                    if(e.key === "Escape" && this.menuOpen) {
+                        this.menuOpen = false; panel.classList.remove('open');
+                        toggle.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>';
+                    }
+                });
+
+                const bind = (id, key, type='float') => {
+                    const el = document.getElementById(id);
+                    if (!el) { console.warn(`UI Bind Error: Element #${id} not found`); return; }
+                    el.addEventListener('input', (e) => {
+                        let val = type === 'int' ? parseInt(e.target.value) : (type === 'string' ? e.target.value : parseFloat(e.target.value));
+                        this.config[key] = val;
+                        if(key === 'symmetry') this.pathLimit = Math.max(50, Math.floor(600 / val));
+                        const disp = document.getElementById(id.replace('inp', 'val'));
+                        if(disp) disp.innerText = (typeof val === 'number') ? val.toFixed(3).replace(/\.?0+$/, "") : val;
+                    });
+                };
+                
+                // Binding all inputs using map
+                Object.keys(this.uiMap).forEach(key => {
+                    const mapping = this.uiMap[key];
+                    bind(mapping.id, key, mapping.type);
+                });
+
+                document.getElementById('inp-auto-active').addEventListener('change', (e) => { this.config.autoAdvance = e.target.checked; this.lastAutoTime = Date.now(); });
+                document.getElementById('btn-randomize').addEventListener('click', () => this.randomizeSettings());
+                document.getElementById('btn-reset').addEventListener('click', () => this.resetDefaults());
+                document.getElementById('btn-export').addEventListener('click', () => this.exportCanvas());
+            },
+
+            exportCanvas() {
+                const offC = document.createElement('canvas'); offC.width = 3840; offC.height = 2160;
+                const offCtx = offC.getContext('2d');
+                this.drawBackground(offCtx, offC.width, offC.height);
+                offCtx.globalCompositeOperation = this.config.blendMode;
+                const scale = Math.min(offC.width, offC.height) / Math.min(this.width, this.height);
+                offCtx.translate(offC.width * 0.5, offC.height * 0.5);
+                offCtx.rotate(Math.PI / 2); offCtx.scale(scale, scale);
+                this.drawLogs(offCtx);
+                const link = document.createElement('a'); link.download = `generative_rings_${Date.now()}.png`;
+                link.href = offC.toDataURL('image/png'); link.click();
+            },
+
+            drawBackground(ctx, w, h) {
+                const { bgMode, bgColor1, bgColor2 } = this.config;
+                if (bgMode === 'solid') { ctx.fillStyle = bgColor1; ctx.fillRect(0, 0, w, h); } 
+                else if (bgMode === 'linear') { const grd = ctx.createLinearGradient(0, 0, w, h); grd.addColorStop(0, bgColor1); grd.addColorStop(1, bgColor2); ctx.fillStyle = grd; ctx.fillRect(0, 0, w, h); } 
+                else if (bgMode === 'radial') { const grd = ctx.createRadialGradient(w/2, h/2, 10, w/2, h/2, w); grd.addColorStop(0, bgColor1); grd.addColorStop(1, bgColor2); ctx.fillStyle = grd; ctx.fillRect(0, 0, w, h); } 
+                else if (bgMode === 'pulse') { ctx.fillStyle = bgColor1; ctx.fillRect(0, 0, w, h); const hue = (this.frame * 0.2) % 360; ctx.fillStyle = `hsla(${hue}, 50%, 50%, 0.05)`; ctx.fillRect(0, 0, w, h); }
+            },
+
+            getVelocity(mode, x, y, nVal, log) { // added log for stateful tracking
+                const { noiseSpeed, radMin, radMax } = this.config;
+                const radiusStep = 4;
+                const DEG_TO_RAD = Math.PI / 180;
+                let nx = x, ny = y;
+                
+                switch (mode) {
+                    case 'spiral': {
+                        let deg = this.map(nVal, -1, 1, -360, 360);
+                        nx += radiusStep * Math.cos(deg * DEG_TO_RAD); ny += radiusStep * Math.sin(deg * DEG_TO_RAD);
+                        const d = Math.sqrt(nx*nx + ny*ny) + 0.5; const a = Math.atan2(ny, nx);
+                        nx = Math.cos(a) * d; ny = Math.sin(a) * d; break;
+                    }
+                    case 'flow': case 'curl': {
+                         // curl noise approximation
+                         let ang = nVal * Math.PI * 4;
+                         nx += Math.cos(ang) * radiusStep; ny += Math.sin(ang) * radiusStep;
+                         break;
+                    }
+                    case 'grid': {
+                        const dir = Math.floor(this.map(nVal, -1, 1, 0, 4)); const step = radiusStep * 1.5;
+                        if(dir === 0) nx += step; else if(dir === 1) nx -= step; else if(dir === 2) ny += step; else ny -= step; break;
+                    }
+                    case 'lattice': {
+                        const dir = Math.floor(this.map(nVal, -1, 1, 0, 4)); const step = radiusStep * 1.2;
+                        if(dir === 0) {nx += step; ny += step;} else if(dir === 1) {nx -= step; ny -= step;} 
+                        else if(dir === 2) {nx += step; ny -= step;} else {nx -= step; ny += step;} break;
+                    }
+                    case 'hex': {
+                        const sector = Math.floor(this.map(nVal, -1, 1, 0, 6)); const rad = sector * (Math.PI / 3);
+                        nx += Math.cos(rad) * radiusStep; ny += Math.sin(rad) * radiusStep; break;
+                    }
+                    case 'triangle': {
+                        const t = this.frame * 0.03 + nVal; const sec = Math.floor(t % 3); const speed = 3;
+                        if(sec===0) { nx+=speed; ny+=speed; } else if(sec===1) { nx-=speed; ny+=speed; } else { ny-=speed*2; } break;
+                    }
+                    case 'square': {
+                         const t = this.frame * 0.02 + nVal; const sec = Math.floor(t % 4); const speed = 3;
+                         if(sec === 0) nx += speed; else if(sec === 1) ny += speed; else if(sec === 2) nx -= speed; else ny -= speed; break;
+                    }
+                    case 'tessellate': {
+                        let step = (Math.floor(this.frame/10) % 2 == 0) ? 5 : 0;
+                        if(nVal > 0) nx += step; else ny += step;
+                        break;
+                    }
+                    case 'fold': {
+                        let ang = (Math.floor(nVal * 4) * 45) * DEG_TO_RAD;
+                        nx += Math.cos(ang) * 3; ny += Math.sin(ang) * 3; break;
+                    }
+                    case 'wave': {
+                        nx += 2; ny += Math.sin(nx * 0.05 + this.frame * 0.05) * 5; if (nx > 600) nx = -600; break;
+                    }
+                    case 'rain': {
+                        ny += 3 + nVal * 2; nx += nVal; if (ny > 600) ny = -600; break;
+                    }
+                    case 'orbits': case 'solar': case 'atom': {
+                         // Wider Orbits
+                         let rot = (mode === 'atom') ? 0.2 : 0.02;
+                         let ang = Math.atan2(y, x) + rot * (nVal + 1);
+                         let r = Math.sqrt(x*x+y*y);
+                         if (mode === 'solar') r = Math.max(r, 100); // Minimum radius
+                         nx = Math.cos(ang)*r; ny = Math.sin(ang)*r;
+                         break;
+                    }
+                    case 'brownian': { nx += (Math.random() - 0.5) * 8; ny += (Math.random() - 0.5) * 8; break; }
+                    case 'tree': {
+                         ny -= 2; nx += nVal * 2;
+                         if(Math.random() < 0.02) { nx += (Math.random()-0.5)*20; }
+                         break;
+                    }
+                    case 'mosaic': {
+                         let gs = 50;
+                         let gx = Math.round(x/gs)*gs;
+                         let gy = Math.round(y/gs)*gs;
+                         nx += (gx - x) * 0.1 + nVal;
+                         ny += (gy - y) * 0.1 + nVal;
+                         break;
+                    }
+                    case 'sigmoid': {
+                        nx += 2; 
+                        let targetY = 300 / (1 + Math.exp(-nx*0.02)) - 150;
+                        ny += (targetY - y) * 0.1;
+                        if(nx > 500) nx = -500;
+                        break;
+                    }
+                    case 'hyperbolic': {
+                         nx += 2; 
+                         ny = 10000/nx; // y = 1/x
+                         if(Math.abs(nx) > 500 || Math.abs(ny) > 500) {nx = (Math.random()-0.5)*100; ny = (Math.random()-0.5)*100;}
+                         break;
+                    }
+                    case 'physarum': { const angle = nVal * Math.PI * 2; nx += Math.cos(angle) * 2; ny += Math.sin(angle) * 2; break; }
+                    case 'converge': { 
+                        // Chaotic Convergence (Slingshot)
+                        let d = Math.sqrt(x*x+y*y);
+                        if (d > 20) { 
+                            let pull = 0.02 + Math.abs(nVal)*0.05;
+                            nx = x * (1 - pull) + nVal*2; 
+                            ny = y * (1 - pull) + nVal*2; 
+                        } else { 
+                            // Slingshot out
+                            let ang = Math.random() * 6.28;
+                            nx = Math.cos(ang) * 100; 
+                            ny = Math.sin(ang) * 100; 
+                        } 
+                        break; 
+                    }
+                    case 'diverge': { 
+                        // Chaotic Explosion
+                        // Add rotation to expansion
+                        let d = Math.sqrt(x*x+y*y);
+                        let ang = Math.atan2(y, x) + nVal * 0.5; // Swirl
+                        let push = 1.02 + Math.abs(nVal) * 0.03;
+                        nx = Math.cos(ang) * d * push;
+                        ny = Math.sin(ang) * d * push;
+                        break; 
+                    }
+                    case 'cross': { if (Math.abs(nVal) > 0.5) nx += (nVal > 0 ? 4 : -4); else ny += (nVal > 0 ? 4 : -4); break; }
+                    default: { // Ring
+                        let deg = this.map(nVal, -1, 1, -360, 360); nx += radiusStep * Math.cos(deg * DEG_TO_RAD); ny += radiusStep * Math.sin(deg * DEG_TO_RAD);
+                        let len = Math.sqrt(nx*nx + ny*ny); if (len < radMin || len > radMax) { if(len < radMin) { nx *= 1.05; ny *= 1.05; } if(len > radMax) { nx *= 0.95; ny *= 0.95; } }
+                    }
+                }
+                return {x: nx, y: ny};
+            },
+
+            update() {
+                if (this.transitioning) return;
+                
+                if (this.config.autoAdvance && Date.now() - this.lastAutoTime > this.config.autoInterval * 1000) {
+                    this.randomizeSettings(); this.lastAutoTime = Date.now();
+                }
+
+                // --- Spawn ---
+                const maxParticles = this.config.symmetry > 4 ? 200 : 500;
+                
+                if (this.logs.length < maxParticles) {
+                    for (let i = 0; i < this.config.spawnRate; i++) {
+                        const isInner = Math.random() < 0.5;
+                        const mode = this.config.movementMode;
+                        let x = 0, y = 0;
+                        let startZ = 0;
+                        
+                        if (['flow', 'grid', 'rain', 'cross', 'lattice', 'tessellate', 'tree', 'mosaic', 'sigmoid', 'hyperbolic'].includes(mode)) {
+                             x = (Math.random() - 0.5) * 1000; y = (Math.random() - 0.5) * 1000;
+                        } else if (['converge'].includes(mode)) {
+                             const ang = Math.random() * 6.28; x = Math.cos(ang) * 500; y = Math.sin(ang) * 500;
+                        } else if (['diverge'].includes(mode)) {
+                             // Explosion source
+                             x = (Math.random()-0.5)*50; y = (Math.random()-0.5)*50;
+                        } else if (['solar', 'atom', 'orbits'].includes(mode)) {
+                             x = (Math.random()-0.5)*600; y = (Math.random()-0.5)*600;
+                        } else {
+                            const deg = Math.random() * 360; const r = isInner ? this.config.radMin : this.config.radMax; const rad = deg * (Math.PI / 180);
+                            x = r * Math.cos(rad); y = r * Math.sin(rad);
+                        }
+
+                        this.logs.push({
+                            path: [{x, y}],
+                            color: isInner ? this.config.color1 : this.config.color2,
+                            life: 100 + Math.random() * 50,
+                            z: startZ, // Track Z for 3D attractors
+                            maxLife: 150
+                        });
+                    }
+                }
+
+                const { noiseScale, noiseSpeed } = this.config;
+
+                // --- Update ---
+                for (let i = this.logs.length - 1; i >= 0; i--) {
+                    let log = this.logs[i];
+                    log.life -= 1;
+                    if (log.life < 0) { this.logs.splice(i, 1); continue; }
+
+                    const head = log.path[log.path.length - 1];
+                    const iterations = this.config.symmetry > 4 ? 1 : 2;
+
+                    for(let s=0; s<iterations; s++) {
+                        let nVal = SimplexNoise.noise3D(head.x * noiseScale, head.y * noiseScale, this.frame * noiseSpeed);
+                        let nextPos = this.getVelocity(this.config.movementMode, head.x, head.y, nVal, log);
+                        
+                        if (Math.abs(nextPos.x) > 800 || Math.abs(nextPos.y) > 800) {
+                            if (['rain', 'flow', 'tree', 'sigmoid'].includes(this.config.movementMode)) {
+                                if(nextPos.y > 600) { nextPos.y = -600; log.path = [{x:nextPos.x, y:nextPos.y}]; } 
+                            } else { log.life = 0; }
+                        }
+                        log.path.push(nextPos); head.x = nextPos.x; head.y = nextPos.y;
+                    }
+                    if (log.path.length > this.pathLimit) log.path.splice(0, log.path.length - this.pathLimit);
+                }
+                this.frame++;
+            },
+
+            drawLogs(ctx) {
+                const { lineStyle, jitter, symmetry, strokeWidth } = this.config;
+                if (lineStyle === 'dashed') ctx.setLineDash([10, 10]);
+                else if (lineStyle === 'dotted') ctx.setLineDash([2, 5]);
+                else if (lineStyle === 'shards') ctx.setLineDash([10, 30]);
+                else if (lineStyle === 'stitch') ctx.setLineDash([5, 5]);
+                else if (lineStyle === 'railway') ctx.setLineDash([20, 20]);
+                else ctx.setLineDash([]);
+
+                let masterAlpha = 1.0;
+                if (symmetry > 4) masterAlpha = 0.6; if (symmetry > 8) masterAlpha = 0.3;
+                ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+
+                const drawSinglePass = () => {
+                    for (let i = 0; i < this.logs.length; i++) {
+                        let log = this.logs[i];
+                        if (log.path.length < 2 && lineStyle !== 'particles' && lineStyle !== 'squares' && lineStyle !== 'hexagons' && lineStyle !== 'triangles' && lineStyle !== 'diamonds' && lineStyle !== 'stars' && lineStyle !== 'hearts' && lineStyle !== 'notes' && lineStyle !== 'binary' && lineStyle !== 'brackets' && lineStyle !== 'runes' && lineStyle !== 'arrows' && lineStyle !== 'crosses') continue;
+
+                        let alpha = masterAlpha; let lw = strokeWidth;
+                        if (log.life <= 50) alpha *= (log.life / 50);
+
+                        ctx.strokeStyle = log.color; ctx.fillStyle = log.color; ctx.globalAlpha = alpha; ctx.lineWidth = lw;
+                        const p = log.path[log.path.length-1];
+
+                        // --- Shape Styles ---
+                        if (lineStyle === 'particles') { ctx.beginPath(); ctx.arc(p.x, p.y, lw, 0, Math.PI*2); ctx.fill(); continue; }
+                        if (lineStyle === 'bubbles') { ctx.beginPath(); ctx.arc(p.x, p.y, lw + Math.random() * lw * 2, 0, Math.PI*2); ctx.stroke(); continue; }
+                        if (lineStyle === 'squares') { ctx.fillRect(p.x - lw, p.y - lw, lw*2, lw*2); continue; }
+                        if (lineStyle === 'diamonds') { ctx.beginPath(); ctx.moveTo(p.x, p.y-lw); ctx.lineTo(p.x+lw, p.y); ctx.lineTo(p.x, p.y+lw); ctx.lineTo(p.x-lw, p.y); ctx.fill(); continue; }
+                        if (lineStyle === 'triangles') { ctx.beginPath(); ctx.moveTo(p.x, p.y - lw); ctx.lineTo(p.x + lw, p.y + lw); ctx.lineTo(p.x - lw, p.y + lw); ctx.closePath(); ctx.fill(); continue; }
+                        if (lineStyle === 'hexagons') {
+                            ctx.beginPath(); for(let k=0; k<6; k++) { ctx.lineTo(p.x + lw * Math.cos(k*Math.PI/3), p.y + lw * Math.sin(k*Math.PI/3)); } ctx.closePath(); ctx.fill(); continue;
+                        }
+                        if (lineStyle === 'stars') {
+                            ctx.beginPath(); for(let k=0; k<5; k++) { ctx.lineTo(p.x + lw*Math.cos(k*4*Math.PI/5), p.y + lw*Math.sin(k*4*Math.PI/5)); } ctx.closePath(); ctx.stroke(); continue;
+                        }
+                        if (lineStyle === 'hearts') {
+                            ctx.font = `${lw*3}px Arial`; ctx.fillText('♥', p.x, p.y); continue;
+                        }
+                        // --- Text/Symbol Styles ---
+                        if (['runes', 'arrows', 'crosses', 'notes', 'binary', 'brackets'].includes(lineStyle)) {
+                            ctx.font = `${lw*4}px monospace`;
+                            let char = '.';
+                            if(lineStyle==='runes') char = String.fromCharCode(0x16A0 + Math.floor(Math.random()*80));
+                            if(lineStyle==='arrows') char = '➤';
+                            if(lineStyle==='crosses') char = '×';
+                            if(lineStyle==='notes') char = '♪';
+                            if(lineStyle==='binary') char = Math.random() > 0.5 ? '1' : '0';
+                            if(lineStyle==='brackets') char = Math.random() > 0.5 ? '[' : ']';
+                            ctx.fillText(char, p.x, p.y);
+                            continue;
+                        }
+                        if (lineStyle === 'pixel') {
+                             ctx.fillStyle = log.color;
+                             for(let k=0; k<log.path.length; k+=2) {
+                                 let pp = log.path[k];
+                                 ctx.fillRect(Math.round(pp.x/4)*4, Math.round(pp.y/4)*4, 4, 4);
+                             }
+                             continue;
+                        }
+
+                        ctx.beginPath();
+                        let jitterAmount = jitter;
+                        if (lineStyle === 'electric' || lineStyle === 'sketchy' || lineStyle === 'brush' || lineStyle === 'spray') jitterAmount += 2;
+
+                        if (jitterAmount > 0 || lineStyle === 'brush') {
+                            ctx.moveTo(log.path[0].x, log.path[0].y);
+                            for (let k = 1; k < log.path.length; k+=2) { 
+                                let jx = (Math.random()-0.5)*jitterAmount;
+                                let jy = (Math.random()-0.5)*jitterAmount;
+                                // Brush variation
+                                if(lineStyle === 'brush') ctx.lineWidth = lw * (0.5 + Math.random());
+                                ctx.lineTo(log.path[k].x + jx, log.path[k].y + jy);
+                            }
+                        } else {
+                            ctx.moveTo(log.path[0].x, log.path[0].y);
+                            for (let k = 1; k < log.path.length; k++) { ctx.lineTo(log.path[k].x, log.path[k].y); }
+                        }
+
+                        // --- Path Effects ---
+                        if (lineStyle === 'ribbon' || lineStyle === 'shard-fill') {
+                            if(lineStyle === 'shard-fill') { ctx.lineTo(log.path[0].x, log.path[0].y); } // close loop
+                            ctx.closePath(); ctx.globalAlpha = alpha * 0.1; ctx.fill(); ctx.globalAlpha = alpha * 0.5; ctx.stroke();
+                        } else if (lineStyle === 'neon') {
+                            ctx.save(); ctx.lineWidth = lw * 3; ctx.globalAlpha = alpha * 0.15; ctx.stroke();
+                            ctx.lineWidth = lw * 1.5; ctx.globalAlpha = alpha * 0.4; ctx.stroke(); ctx.restore();
+                            ctx.lineWidth = lw; ctx.stroke();
+                            ctx.save(); ctx.strokeStyle = "white"; ctx.lineWidth = Math.max(1, lw/3); ctx.globalAlpha = alpha * 0.8; ctx.stroke(); ctx.restore();
+                        } else if (lineStyle === 'glow') {
+                            ctx.save(); ctx.lineWidth = lw * 4; ctx.globalAlpha = alpha * 0.1; ctx.stroke();
+                            ctx.lineWidth = lw * 2; ctx.globalAlpha = alpha * 0.3; ctx.stroke(); ctx.restore();
+                            ctx.lineWidth = lw; ctx.stroke();
+                        } else if (lineStyle === 'double') {
+                            ctx.stroke(); ctx.save(); ctx.translate(3, 3); ctx.globalAlpha = alpha * 0.5; ctx.stroke(); ctx.restore();
+                        } else if (lineStyle === 'triple') {
+                            ctx.stroke(); ctx.save(); ctx.translate(2, 2); ctx.globalAlpha = alpha * 0.7; ctx.stroke(); 
+                            ctx.translate(2, 2); ctx.globalAlpha = alpha * 0.4; ctx.stroke(); ctx.restore();
+                        } else if (lineStyle === 'parallel') {
+                            ctx.lineWidth = 1; 
+                            ctx.stroke(); 
+                            ctx.save(); ctx.translate(2,0); ctx.stroke(); ctx.translate(-4,0); ctx.stroke(); ctx.restore();
+                        } else if (lineStyle === 'offset') {
+                            ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.stroke();
+                            ctx.save(); ctx.translate(2, 2); ctx.strokeStyle = log.color; ctx.stroke(); ctx.restore();
+                        } else if (lineStyle === 'tape') {
+                            ctx.globalAlpha = alpha * 0.2; ctx.lineWidth = lw * 4; ctx.stroke();
+                        } else if (lineStyle === 'pipe') {
+                            let grd = ctx.createLinearGradient(0,0, lw*2, 0); grd.addColorStop(0, log.color); grd.addColorStop(0.5, "white"); grd.addColorStop(1, log.color);
+                            ctx.strokeStyle = grd; ctx.lineWidth = lw * 3; ctx.lineCap = 'round'; ctx.stroke();
+                        } else if (lineStyle === 'cable') {
+                             ctx.lineWidth = lw*2; ctx.stroke();
+                             ctx.setLineDash([2,2]); ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.stroke(); ctx.setLineDash([]);
+                        } else if (lineStyle === 'chain') {
+                             for (let k = 0; k < log.path.length; k+=4) { const p = log.path[k]; ctx.beginPath(); ctx.arc(p.x, p.y, lw, 0, Math.PI*2); ctx.stroke(); }
+                        } else if (lineStyle === 'zigzag') {
+                             ctx.stroke(); 
+                        } else if (lineStyle === 'railway') {
+                             ctx.stroke(); ctx.save(); ctx.setLineDash([]); ctx.lineWidth = lw*4; ctx.setLineDash([2,10]); ctx.stroke(); ctx.restore();
+                        } else if (lineStyle === 'barbed') {
+                             ctx.stroke(); for (let k = 0; k < log.path.length; k+=8) { const p = log.path[k]; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.PI/4); ctx.beginPath(); ctx.moveTo(-lw*2, 0); ctx.lineTo(lw*2, 0); ctx.stroke(); ctx.restore(); }
+                        } else if (lineStyle === 'cross-hatch') {
+                             ctx.stroke(); for (let k = 0; k < log.path.length; k+=6) { const p = log.path[k]; ctx.save(); ctx.translate(p.x, p.y); ctx.beginPath(); ctx.moveTo(0, -lw*2); ctx.lineTo(0, lw*2); ctx.stroke(); ctx.restore(); }
+                        } else if (lineStyle === 'spikes') {
+                             for (let k = 0; k < log.path.length-1; k++) { if(Math.random() > 0.9) { const p = log.path[k]; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + (Math.random()-0.5)*20, p.y + (Math.random()-0.5)*20); ctx.stroke(); } } ctx.stroke();
+                        } else if (lineStyle === 'dna-style') {
+                             ctx.stroke(); ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.5)"; 
+                             for (let k = 0; k < log.path.length; k+=4) { 
+                                 let p = log.path[k]; 
+                                 ctx.beginPath(); ctx.moveTo(p.x-5, p.y); ctx.lineTo(p.x+5, p.y); ctx.stroke();
+                             }
+                             ctx.restore();
+                        } else if (lineStyle === 'stitch') {
+                             ctx.setLineDash([5, 5]); ctx.stroke();
+                             ctx.setLineDash([]);
+                             for (let k = 0; k < log.path.length; k+=5) { 
+                                 let p = log.path[k]; ctx.beginPath(); ctx.arc(p.x, p.y, 1, 0, Math.PI*2); ctx.fillStyle="white"; ctx.fill();
+                             }
+                        } else if (lineStyle === 'spray') {
+                             for (let k = 0; k < log.path.length; k+=2) { 
+                                 let p = log.path[k]; 
+                                 for(let j=0; j<3; j++) { ctx.fillRect(p.x + (Math.random()-0.5)*10, p.y+(Math.random()-0.5)*10, 1, 1); }
+                             }
+                        } else {
+                            ctx.stroke();
+                        }
+                    }
+                };
+
+                if (symmetry > 1) { const angleStep = (Math.PI * 2) / symmetry; for(let s=0; s<symmetry; s++) { ctx.save(); ctx.rotate(s * angleStep); drawSinglePass(); ctx.restore(); } } 
+                else { drawSinglePass(); }
+
+                ctx.globalAlpha = 1.0; ctx.setLineDash([]); ctx.shadowBlur = 0;
+            },
+
+            draw() {
+                this.drawBackground(this.ctx, this.width, this.height);
+                this.ctx.save(); this.ctx.translate(this.width * 0.5, this.height * 0.5);
+                this.ctx.rotate(Math.PI / 2); 
+                this.ctx.globalCompositeOperation = this.config.blendMode;
+                this.drawLogs(this.ctx);
+                this.ctx.restore();
+            },
+
+            loop() { requestAnimationFrame(() => this.loop()); this.update(); this.draw(); }
+        };
+        window.onload = () => App.init();
+    </script>
+</body>
+</html>
